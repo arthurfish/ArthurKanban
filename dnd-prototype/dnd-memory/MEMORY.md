@@ -1,0 +1,6 @@
+- [ArthurKanban 项目概述](arthur-kanban-project-overview.md) — 技术栈、设计契约与核心数据结构
+- [dnd-kit Kanban 实现要点](dnd-kit-kanban-implementation.md) — 依赖、架构与关键配置
+- [跨容器拖拽状态更新](dnd-kit-cross-container-drag-drop.md) — 跨泳道移动与 order 重排逻辑
+- [Kanban 组件可复用代码](kanban-component-code.md) — 类型、Lane、SortableTaskCard、KanbanBoard 完整代码
+- [Playwright 拖拽测试](playwright-drag-drop-testing.md) — 如何自动化测试 dnd-kit 拖拽
+- [Windows Vite 端口问题](vite-port-issues-windows.md) — EACCES 错误原因与解决方案
