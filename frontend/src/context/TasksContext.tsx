@@ -14,6 +14,13 @@ interface TasksContextValue {
 
 const TasksContext = createContext<TasksContextValue | null>(null);
 
+function generateId() {
+  if (typeof crypto !== 'undefined' && crypto.randomUUID) {
+    return crypto.randomUUID();
+  }
+  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
+}
+
 export function TasksProvider({ children }: { children: React.ReactNode }) {
   const [tasks, setTasks] = useState<Task[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -33,27 +40,90 @@ export function TasksProvider({ children }: { children: React.ReactNode }) {
   }, [fetchTasks]);
 
   const createTask = async (input: { id?: string; title: string; status?: TaskStatus; description?: string; priority?: TaskPriority; tags?: string[] }) => {
-    const created = (await trpc.task.create.mutate(input)) as Task;
-    setTasks((prev) => [...prev, created]);
-    return created;
+    const status = input.status ?? 'pending';
+    const tempId = input.id ?? generateId();
+    const now = Date.now();
+    const order = tasks.filter((t) => t.status === status).length;
+
+    const optimisticTask: Task = {
+      id: tempId,
+      title: input.title,
+      description: input.description ?? '',
+      status,
+      priority: input.priority ?? 'medium',
+      created_at: now,
+      updated_at: now,
+      tags: input.tags ?? [],
+      order,
+    };
+
+    setTasks((prev) => [...prev, optimisticTask]);
+
+    try {
+      const created = (await trpc.task.create.mutate({ ...input, id: tempId })) as Task;
+      setTasks((prev) => prev.map((t) => (t.id === tempId ? created : t)));
+      return created;
+    } catch (error) {
+      setTasks((prev) => prev.filter((t) => t.id !== tempId));
+      throw error;
+    }
   };
 
   const updateTask = async (input: { id: string; title?: string; description?: string; priority?: TaskPriority; tags?: string[] }) => {
-    const updated = (await trpc.task.update.mutate(input)) as Task;
-    setTasks((prev) => prev.map((t) => (t.id === updated.id ? updated : t)));
-    return updated;
+    const previous = tasks.find((t) => t.id === input.id);
+    if (!previous) {
+      throw new Error('Task not found');
+    }
+
+    const optimisticTask: Task = { ...previous, ...input, updated_at: Date.now() };
+    setTasks((prev) => prev.map((t) => (t.id === input.id ? optimisticTask : t)));
+
+    try {
+      const updated = (await trpc.task.update.mutate(input)) as Task;
+      setTasks((prev) => prev.map((t) => (t.id === updated.id ? updated : t)));
+      return updated;
+    } catch (error) {
+      setTasks((prev) => prev.map((t) => (t.id === input.id ? (previous as Task) : t)));
+      throw error;
+    }
   };
 
   const moveTask = async (input: { id: string; newStatus: TaskStatus; newOrder: number }) => {
-    await trpc.task.move.mutate(input);
-    await fetchTasks();
+    const previous = tasks.find((t) => t.id === input.id);
+    if (!previous) {
+      throw new Error('Task not found');
+    }
+
+    const optimisticTask: Task = { ...previous, status: input.newStatus, order: input.newOrder, updated_at: Date.now() };
+    setTasks((prev) => {
+      const reordered = prev.map((t) => (t.id === input.id ? optimisticTask : t));
+      return reordered;
+    });
+
+    try {
+      await trpc.task.move.mutate(input);
+      await fetchTasks();
+    } catch (error) {
+      setTasks((prev) => prev.map((t) => (t.id === input.id ? (previous as Task) : t)));
+      throw error;
+    }
   };
 
   const deleteTask = async (input: { id: string }) => {
     const task = tasks.find((t) => t.id === input.id);
-    await trpc.task.delete.mutate(input);
+    if (!task) {
+      return undefined;
+    }
+
     setTasks((prev) => prev.filter((t) => t.id !== input.id));
-    return task;
+
+    try {
+      await trpc.task.delete.mutate(input);
+      return task;
+    } catch (error) {
+      setTasks((prev) => [...prev, task]);
+      throw error;
+    }
   };
 
   return (
