@@ -105,26 +105,30 @@ export function KanbanView() {
   }
 
   function handleDragEnd(event: DragEndEvent) {
-    const { active, over } = event;
+    const { active } = event;
     setActiveId(null);
-    if (!over) return;
     const activeId = active.id as string;
-    const overId = over.id as string;
-    if (activeId === overId) return;
+
+    // Determine the active task's current container and order in local state
+    // (updated by handleDragOver). This is where the user visually dropped it.
     const activeContainer = findContainer(activeId);
-    const overContainer = findContainer(overId);
-    if (!activeContainer || !overContainer) return;
+    if (!activeContainer) return;
 
     const movedTask = allTasksMap.get(activeId);
     if (!movedTask) return;
 
-    const destList = tasksByLane[overContainer];
-    const newOrder = destList.findIndex((t) => t.id === overId);
-    const finalOrder = newOrder !== -1 ? newOrder : destList.length;
+    const destList = tasksByLane[activeContainer];
+    const movedIndex = destList.findIndex((t) => t.id === activeId);
+    const finalOrder = movedIndex !== -1 ? movedIndex : destList.length;
+
+    // Only persist if the status or order actually changed
+    if (movedTask.status === activeContainer && movedTask.order === finalOrder) {
+      return;
+    }
 
     moveTask({
       id: activeId,
-      newStatus: overContainer,
+      newStatus: activeContainer,
       newOrder: finalOrder,
     });
   }

@@ -14,6 +14,12 @@ export function createApp() {
     createExpressMiddleware({
       router: appRouter,
       createContext: () => ({}),
+      onError:
+        process.env.NODE_ENV === 'development'
+          ? ({ path, error }) => {
+              console.error('tRPC error on', path, error.message);
+            }
+          : undefined,
     })
   );
 

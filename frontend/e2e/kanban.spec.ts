@@ -133,4 +133,16 @@ test.describe('ArthurKanban E2E', () => {
     await page.waitForTimeout(500);
     expect(await page.locator('text=Undo Me').count()).toBeGreaterThan(0);
   });
+
+  test('drag card persists after refresh', async ({ page }) => {
+    await page.goto('http://localhost:9877');
+    await page.waitForSelector('[data-laneid="pending"]', { timeout: 10000 });
+    await createTaskViaPrompt(page, 'Persist Me');
+    await page.waitForSelector('[data-taskid]:has-text("Persist Me")', { timeout: 10000 });
+    await dragCardToLane(page, 'Persist Me', 'in_progress');
+    expect(await page.locator('[data-laneid="in_progress"] [data-taskid]:has-text("Persist Me")').count()).toBeGreaterThan(0);
+    await page.reload();
+    await page.waitForSelector('[data-testid="lane"]', { timeout: 10000 });
+    expect(await page.locator('[data-laneid="in_progress"] [data-taskid]:has-text("Persist Me")').count()).toBeGreaterThan(0);
+  });
 });
