@@ -28,6 +28,7 @@ const STATUS_TITLES: Record<TaskStatus, string> = {
 export function TaskTableView() {
   const { tasks, deleteTask } = useTasksContext();
   const { notifyDeleted } = useToast();
+  const isOffline = useStore((s) => s.isOffline);
   const { searchQuery, filterPriorities, filterTags, tableSortBy, tableSortDesc, openTaskDetail } = useStore();
   const filteredTasks = useFilteredTasks(tasks, searchQuery, filterPriorities, filterTags);
   const sortedTasks = useMemo(
@@ -84,6 +85,7 @@ export function TaskTableView() {
               <TableCell>
                 <IconButton
                   size="small"
+                  disabled={isOffline}
                   onClick={(e) => {
                     e.stopPropagation();
                     deleteTask({ id: task.id });

@@ -30,7 +30,7 @@ const LANES: { id: TaskStatus; title: string }[] = [
 export function KanbanView() {
   const { tasks, createTask, moveTask, deleteTask } = useTasksContext();
   const { notifyDeleted } = useToast();
-  const { searchQuery, filterPriorities, filterTags } = useStore();
+  const { searchQuery, filterPriorities, filterTags, isOffline } = useStore();
   const filteredTasks = useFilteredTasks(tasks, searchQuery, filterPriorities, filterTags);
   const [tasksByLane, setTasksByLane] = useState<Record<TaskStatus, Task[]>>(groupByLane(filteredTasks));
   const [activeId, setActiveId] = useState<string | null>(null);
@@ -134,12 +134,14 @@ export function KanbanView() {
   }
 
   function handleAddTask(status: TaskStatus) {
+    if (isOffline) return;
     const title = window.prompt('请输入任务标题');
     if (!title || !title.trim()) return;
     createTask({ title: title.trim(), status });
   }
 
   function handleClearLane(status: TaskStatus) {
+    if (isOffline) return;
     if (!window.confirm('确定要清空该泳道吗？')) return;
     for (const task of tasksByLane[status]) {
       deleteTask({ id: task.id });
@@ -147,6 +149,7 @@ export function KanbanView() {
   }
 
   async function handleDeleteTask(taskId: string) {
+    if (isOffline) return;
     const task = tasks.find((t) => t.id === taskId);
     await deleteTask({ id: taskId });
     if (task) notifyDeleted(task);
@@ -189,6 +192,7 @@ export function KanbanView() {
                 onAddTask={handleAddTask}
                 onClearLane={handleClearLane}
                 onDeleteTask={handleDeleteTask}
+                readOnly={isOffline}
               />
             </Box>
           </Box>
@@ -203,6 +207,7 @@ export function KanbanView() {
               onAddTask={handleAddTask}
               onClearLane={handleClearLane}
               onDeleteTask={handleDeleteTask}
+              readOnly={isOffline}
             />
           ))
         )}

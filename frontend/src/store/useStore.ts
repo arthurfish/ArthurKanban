@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import type { AppUIState, AppUIActions, TaskPriority } from '../types.ts';
+import type { AppUIState, AppUIActions, TaskPriority, ThemeMode } from '../types.ts';
 
 export const useStore = create<AppUIState & AppUIActions>((set) => ({
   currentView: 'kanban',
@@ -9,6 +9,10 @@ export const useStore = create<AppUIState & AppUIActions>((set) => ({
   filterTags: [],
   tableSortBy: 'priority',
   tableSortDesc: true,
+
+  themeMode: 'light',
+  isFilterMenuOpen: false,
+  isOffline: false,
 
   setViewMode: (mode) => set({ currentView: mode }),
   openTaskDetail: (taskId) => set({ activeTaskId: taskId }),
@@ -27,4 +31,10 @@ export const useStore = create<AppUIState & AppUIActions>((set) => ({
         : [...state.filterTags, tag],
     })),
   setTableSort: (sortBy, isDesc) => set({ tableSortBy: sortBy, tableSortDesc: isDesc }),
+
+  setThemeMode: (mode: ThemeMode) => set({ themeMode: mode }),
+  toggleTheme: () => set((state) => ({ themeMode: state.themeMode === 'light' ? 'dark' : 'light' })),
+  setFilterMenuOpen: (open) => set({ isFilterMenuOpen: open }),
+  toggleFilterMenu: () => set((state) => ({ isFilterMenuOpen: !state.isFilterMenuOpen })),
+  setOffline: (offline) => set({ isOffline: offline }),
 }));
